@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>نظام معرفات الرموز العربية | Arabic Token IDs System</title>
+  <style>
+    body { font-family: "Segoe UI", Tahoma, sans-serif; background: #f4f6fb; color: #1f2937; margin: 0; padding: 2rem; }
+    .container { max-width: 1000px; margin: auto; }
+    h1 { color: #1e3a8a; margin-bottom: .25rem; }
+    .title-en { color: #3b5bdb; font-size: 1.25rem; font-weight: 500; margin: 0 0 .75rem; text-align: right; }
+    .muted[dir="ltr"] { text-align: right; margin-top: -.6rem; }
+    h3 { margin-top: 0; }
+    h3 small { color: #6b7280; font-weight: normal; font-size: .85rem; margin-inline-start: .5rem; }
+    .card { background: #fff; border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+    textarea { width: 100%; min-height: 100px; font-size: 1.15rem; padding: .75rem; border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; }
+    button { font-family: inherit; cursor: pointer; }
+    #go { margin-top: 1rem; background: #2563eb; color: #fff; border: 0; padding: .7rem 2rem; font-size: 1rem; border-radius: 8px; }
+    #go:hover { background: #1d4ed8; }
+    .muted { color: #6b7280; }
+    .error { color: #b91c1c; }
+    pre { direction: ltr; text-align: left; background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; }
+
+    /* مخطط تسلسل المراحل / Pipeline flow diagram */
+    .pipeline { display: flex; align-items: stretch; gap: .4rem; overflow-x: auto; padding: .4rem .1rem; }
+    .stage { flex: 1 0 88px; background: #f1f5f9; border: 2px solid #e2e8f0; border-radius: 10px; padding: .6rem .4rem;
+             text-align: center; cursor: pointer; transition: all .35s; opacity: .45; }
+    .stage.active { opacity: 1; background: #eff6ff; border-color: #3b82f6; transform: translateY(-3px); box-shadow: 0 4px 10px rgba(59,130,246,.2); }
+    .stage .num { display: inline-block; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: #3b82f6; color: #fff; font-size: .8rem; }
+    .stage .ar { display: block; font-weight: 600; margin-top: .3rem; font-size: .9rem; }
+    .stage .en { display: block; font-size: .7rem; color: #64748b; }
+    .stage .sum { display: block; font-size: .75rem; color: #1e40af; margin-top: .3rem; direction: ltr; min-height: 1em; }
+    .arrow { align-self: center; color: #94a3b8; font-size: 1.3rem; }
+
+    /* الرموز / Tokens */
+    .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
+    .chip { border-radius: 8px; padding: .4rem .6rem; text-align: center; min-width: 44px; background: #e0e7ff; }
+    .chip .t { font-size: 1.1rem; display: block; }
+    .chip .id { font-size: .8rem; color: #374151; font-family: monospace; }
+    .chip.special { background: #e5e7eb !important; }
+    .compare div { padding: .5rem .75rem; border-radius: 8px; margin-bottom: .5rem; font-size: 1.1rem; }
+    .compare .before { background: #fef2f2; }
+    .compare .after { background: #f0fdf4; }
+
+    /* مخطط الأعمدة / Bar chart */
+    .bars { display: flex; align-items: flex-end; gap: 4px; height: 220px; padding-top: 1.5rem; overflow-x: auto; border-bottom: 2px solid #cbd5e1; }
+    .bar-wrap { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 34px; }
+    .bar { width: 26px; border-radius: 4px 4px 0 0; transition: height .6s; }
+    .bar-val { font-size: .7rem; font-family: monospace; }
+    .bar-labels { display: flex; gap: 4px; overflow-x: hidden; }
+    .bar-labels span { min-width: 34px; font-size: .75rem; text-align: center; writing-mode: vertical-rl; height: 70px; }
+
+    /* الخرائط الحرارية / Heatmaps */
+    .heatmap-wrap { overflow-x: auto; position: relative; }
+    canvas { display: block; }
+    .legend { display: flex; align-items: center; gap: .5rem; font-size: .75rem; color: #6b7280; margin-top: .5rem; direction: ltr; justify-content: flex-end; }
+    .legend .grad { width: 160px; height: 10px; border-radius: 4px; }
+    .tabs { display: flex; gap: .5rem; margin-bottom: 1rem; }
+    .tabs button { border: 1px solid #cbd5e1; background: #fff; padding: .35rem 1rem; border-radius: 6px; }
+    .tabs button.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+    #tooltip { position: fixed; pointer-events: none; background: #0f172a; color: #fff; padding: .3rem .55rem; border-radius: 6px;
+               font-size: .8rem; display: none; z-index: 10; direction: rtl; }
+    .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>نظام تحويل النص العربي إلى معرفات الرموز</h1>
+  <h2 class="title-en" dir="ltr">Arabic Text to Token IDs System</h2>
+  <p class="muted">مقسم BPE على نمط المحولات (Transformer) — حجم المفردات: {{ vocab_size }}</p>
+  <p class="muted" dir="ltr">Transformer-style BPE tokenizer — Vocabulary size: {{ vocab_size }}</p>
+
+  <div class="card">
+    <textarea id="text" placeholder="اكتب نصا عربيا هنا...">اللغة العربية جميلة، والذكاء الاصطناعي يتعلم من البيانات.</textarea>
+    <button id="go">حوّل إلى رموز</button>
+  </div>
+  <p id="error" class="error"></p>
+
+  <div id="result" hidden>
+    <div class="card">
+      <h3>تسلسل المراحل <small>Pipeline</small></h3>
+      <div class="pipeline" id="pipeline"></div>
+    </div>
+
+    <div class="card" id="s1">
+      <h3>1. التطبيع <small>Normalization</small></h3>
+      <div class="compare">
+        <div class="before"><b>قبل:</b> <span id="original"></span></div>
+        <div class="after"><b>بعد:</b> <span id="normalized"></span></div>
+      </div>
+    </div>
+
+    <div class="card" id="s2">
+      <h3>2. التقسيم المسبق إلى كلمات <small>Pre-tokenization</small></h3>
+      <div class="chips" id="words"></div>
+    </div>
+
+    <div class="card" id="s3">
+      <h3>3. رموز BPE الفرعية <small>BPE subword tokens</small></h3>
+      <p class="muted">العلامة ▁ تعني بداية كلمة. الرموز الملونة بلون واحد تنتمي إلى الكلمة نفسها.</p>
+      <div class="chips" id="tokens"></div>
+    </div>
+
+    <div class="card" id="s4">
+      <h3>4. معرفات الرموز <small>Token IDs</small></h3>
+      <div class="bars" id="bars"></div>
+      <div class="bar-labels" id="bar-labels"></div>
+      <pre id="ids"></pre>
+    </div>
+
+    <div class="card" id="s5">
+      <h3>5. طبقة التضمين <small>Token embeddings</small></h3>
+      <p class="muted">كل صف متجه رمز واحد، وكل عمود بُعد من أبعاد المتجه (أول 64 بُعدا).</p>
+      <div class="heatmap-wrap"><canvas id="hm-emb"></canvas></div>
+    </div>
+
+    <div class="card" id="s6">
+      <h3>6. الترميز الموضعي <small>Positional encoding</small></h3>
+      <div class="side">
+        <div>
+          <p class="muted">موجات الجيب وجيب التمام التي تُضاف حسب موقع الرمز:</p>
+          <div class="heatmap-wrap"><canvas id="hm-pos"></canvas></div>
+        </div>
+        <div>
+          <p class="muted">التضمين + الترميز الموضعي (مدخل المحول):</p>
+          <div class="heatmap-wrap"><canvas id="hm-sum"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="s7">
+      <h3>7. الانتباه الذاتي <small>Self-attention</small></h3>
+      <p class="muted">كل صف يبيّن مقدار انتباه رمز إلى بقية الرموز (متوسط رؤوس الانتباه).</p>
+      <div class="tabs" id="layer-tabs"></div>
+      <div class="heatmap-wrap"><canvas id="hm-att"></canvas></div>
+    </div>
+
+    <div class="card" id="s8">
+      <h3>8. مخرجات المحول <small>Transformer output</small></h3>
+      <p>شكل الموتر: <code id="shape"></code> <span class="muted">(الدفعة، طول التسلسل، أبعاد التضمين)</span></p>
+      <div class="heatmap-wrap"><canvas id="hm-out"></canvas></div>
+    </div>
+  </div>
+</div>
+<div id="tooltip"></div>
+
+<script>
+const SPECIAL = new Set(["[PAD]", "[UNK]", "[BOS]", "[EOS]"]);
+const STAGES = [
+  ["s1", "التطبيع", "Normalize"],
+  ["s2", "الكلمات", "Pre-tokenize"],
+  ["s3", "رموز BPE", "Tokens"],
+  ["s4", "المعرفات", "Token IDs"],
+  ["s5", "التضمين", "Embedding"],
+  ["s6", "الموضع", "Positional"],
+  ["s7", "الانتباه", "Attention"],
+  ["s8", "المخرجات", "Output"],
+];
+const hue = i => (i * 47) % 360;
+const tooltip = document.getElementById("tooltip");
+
+function buildPipeline(summaries) {
+  const el = document.getElementById("pipeline");
+  el.innerHTML = "";
+  STAGES.forEach(([id, ar, en], i) => {
+    if (i) el.insertAdjacentHTML("beforeend", `<span class="arrow">←</span>`);
+    const box = document.createElement("div");
+    box.className = "stage";
+    box.innerHTML = `<span class="num">${i + 1}</span><span class="ar">${ar}</span><span class="en">${en}</span><span class="sum"></span>`;
+    box.querySelector(".sum").textContent = summaries[i];
+    box.onclick = () => document.getElementById(id).scrollIntoView({ behavior: "smooth" });
+    el.appendChild(box);
+  });
+  el.querySelectorAll(".stage").forEach((box, i) => setTimeout(() => box.classList.add("active"), 200 * i));
+}
+
+function chip(text, sub, color, special) {
+  const div = document.createElement("div");
+  div.className = "chip" + (special ? " special" : "");
+  if (color) div.style.background = color;
+  div.innerHTML = `<span class="t"></span>${sub === undefined ? "" : `<span class="id">${sub}</span>`}`;
+  div.querySelector(".t").textContent = text;
+  return div;
+}
+
+function renderTokens(tokens, ids) {
+  const el = document.getElementById("tokens");
+  el.innerHTML = "";
+  let word = -1;
+  tokens.forEach((tok, i) => {
+    if (tok.startsWith("▁") || SPECIAL.has(tok)) word++;
+    el.appendChild(chip(tok, ids[i], `hsl(${hue(word)}, 75%, 86%)`, SPECIAL.has(tok)));
+  });
+}
+
+function renderBars(tokens, ids) {
+  const bars = document.getElementById("bars");
+  const labels = document.getElementById("bar-labels");
+  bars.innerHTML = labels.innerHTML = "";
+  const max = Math.max(...ids);
+  ids.forEach((id, i) => {
+    const wrap = document.createElement("div");
+    wrap.className = "bar-wrap";
+    wrap.innerHTML = `<span class="bar-val">${id}</span><div class="bar" style="height:0;background:hsl(${hue(id)},65%,60%)"></div>`;
+    bars.appendChild(wrap);
+    requestAnimationFrame(() => wrap.querySelector(".bar").style.height = `${Math.max(4, (id / max) * 180)}px`);
+    const label = document.createElement("span");
+    label.textContent = tokens[i];
+    labels.appendChild(label);
+  });
+  bars.onscroll = () => labels.scrollLeft = bars.scrollLeft;
+}
+
+function divergingColor(v) {
+  const t = Math.max(-1, Math.min(1, v));
+  return t >= 0
+    ? `rgb(255,${Math.round(255 - 180 * t)},${Math.round(255 - 200 * t)})`
+    : `rgb(${Math.round(255 + 200 * t)},${Math.round(255 + 120 * t)},255)`;
+}
+
+function sequentialColor(v) {
+  const t = Math.max(0, Math.min(1, v));
+  return `rgb(${Math.round(255 - 165 * t)},${Math.round(255 - 205 * t)},${Math.round(255 - 70 * t)})`;
+}
+
+// matrix: rows x cols. rowLabels on the right; colLabels (optional) on top, drawn right-to-left when rtl is set.
+function drawHeatmap(canvas, matrix, { rowLabels, colLabels = null, cell = 14, attention = false, legendLabel = "" }) {
+  const rows = matrix.length, cols = matrix[0].length;
+  const labelW = 110, topH = colLabels ? 80 : 18;
+  const width = cols * cell + labelW + 10, height = rows * cell + topH + 4;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = width * dpr; canvas.height = height * dpr;
+  canvas.style.width = width + "px"; canvas.style.height = height + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, width, height);
+
+  const scale = attention ? 1 : Math.max(...matrix.flat().map(Math.abs)) || 1;
+  const color = attention ? sequentialColor : v => divergingColor(v / scale);
+  const gridRight = width - labelW;
+  const xOf = j => attention ? gridRight - (j + 1) * cell : gridRight - cols * cell + j * cell;
+
+  for (let i = 0; i < rows; i++)
+    for (let j = 0; j < cols; j++) {
+      ctx.fillStyle = color(matrix[i][j]);
+      ctx.fillRect(xOf(j), topH + i * cell, cell - 1, cell - 1);
+    }
+
+  ctx.fillStyle = "#334155";
+  ctx.font = `${Math.min(13, cell)}px Tahoma, sans-serif`;
+  ctx.textBaseline = "middle";
+  ctx.direction = "rtl";
+  ctx.textAlign = "right";
+  rowLabels.forEach((l, i) => ctx.fillText(l, width - 6, topH + i * cell + cell / 2));
+
+  if (colLabels) {
+    colLabels.forEach((l, j) => {
+      ctx.save();
+      ctx.translate(xOf(j) + cell / 2, topH - 6);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = "left";
+      ctx.direction = "ltr";
+      ctx.fillText(l, 0, 0);
+      ctx.restore();
+    });
+  } else {
+    ctx.direction = "ltr";
+    ctx.textAlign = "center";
+    ctx.font = "9px monospace";
+    for (let j = 0; j < cols; j += 8) ctx.fillText(j, xOf(j) + cell / 2, topH - 8);
+  }
+
+  canvas.onmousemove = e => {
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    const i = Math.floor((y - topH) / cell);
+    const j = attention ? Math.floor((gridRight - x) / cell) : Math.floor((x - (gridRight - cols * cell)) / cell);
+    if (i < 0 || i >= rows || j < 0 || j >= cols) { tooltip.style.display = "none"; return; }
+    tooltip.textContent = attention
+      ? `${rowLabels[i]} ← ${colLabels[j]}: ${matrix[i][j].toFixed(3)}`
+      : `${rowLabels[i]} | بُعد ${j}: ${matrix[i][j].toFixed(3)}`;
+    tooltip.style.left = e.clientX + 12 + "px";
+    tooltip.style.top = e.clientY + 12 + "px";
+    tooltip.style.display = "block";
+  };
+  canvas.onmouseleave = () => tooltip.style.display = "none";
+
+  let legend = canvas.parentElement.nextElementSibling;
+  if (!legend || !legend.classList.contains("legend")) {
+    legend = document.createElement("div");
+    legend.className = "legend";
+    canvas.parentElement.after(legend);
+  }
+  legend.innerHTML = attention
+    ? `<span>0</span><span class="grad" style="background:linear-gradient(to right,${sequentialColor(0)},${sequentialColor(1)})"></span><span>1</span>`
+    : `<span>${(-scale).toFixed(2)}</span><span class="grad" style="background:linear-gradient(to right,${divergingColor(-1)},#fff,${divergingColor(1)})"></span><span>${scale.toFixed(2)}</span>`;
+}
+
+function renderAttention(data, layer) {
+  const tabs = document.getElementById("layer-tabs");
+  tabs.innerHTML = "";
+  data.attention.forEach((_, l) => {
+    const b = document.createElement("button");
+    b.textContent = `الطبقة ${l + 1}`;
+    b.className = l === layer ? "on" : "";
+    b.onclick = () => renderAttention(data, l);
+    tabs.appendChild(b);
+  });
+  const cell = Math.max(14, Math.min(32, Math.floor(600 / data.tokens.length)));
+  drawHeatmap(document.getElementById("hm-att"), data.attention[layer], {
+    rowLabels: data.tokens, colLabels: data.tokens, cell, attention: true,
+  });
+}
+
+function render(data) {
+  const n = data.tokens.length, d = data.d_model;
+  buildPipeline([
+    `${data.normalized.length} chars`,
+    `${data.words.length} words`,
+    `${n - 2} tokens`,
+    `[${n}]`,
+    `[${n}, ${d}]`,
+    `[${n}, ${d}]`,
+    `${data.attention.length} × [${n}, ${n}]`,
+    `[${data.tensor_shape.join(", ")}]`,
+  ]);
+
+  document.getElementById("original").textContent = data.original;
+  document.getElementById("normalized").textContent = data.normalized;
+
+  const words = document.getElementById("words");
+  words.innerHTML = "";
+  data.words.forEach((w, i) => words.appendChild(chip(w, undefined, `hsl(${hue(i + 1)}, 75%, 86%)`)));
+
+  renderTokens(data.tokens, data.ids);
+  renderBars(data.tokens, data.ids);
+  document.getElementById("ids").textContent = JSON.stringify(data.ids);
+
+  const opts = { rowLabels: data.tokens, cell: 11 };
+  drawHeatmap(document.getElementById("hm-emb"), data.embeddings, opts);
+  drawHeatmap(document.getElementById("hm-pos"), data.positional, { ...opts, rowLabels: data.tokens.map((t, i) => `${i} · ${t}`) });
+  drawHeatmap(document.getElementById("hm-sum"), data.with_position, opts);
+  renderAttention(data, 0);
+  drawHeatmap(document.getElementById("hm-out"), data.output, opts);
+  document.getElementById("shape").textContent = JSON.stringify(data.tensor_shape);
+}
+
+document.getElementById("go").onclick = async () => {
+  const errorEl = document.getElementById("error");
+  errorEl.textContent = "";
+  const res = await fetch("/api/tokenize", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text: document.getElementById("text").value }),
+  });
+  const data = await res.json();
+  if (!res.ok) { errorEl.textContent = data.error; return; }
+  document.getElementById("result").hidden = false;
+  render(data);
+};
+</script>
+</body>
+</html>
