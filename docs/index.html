@@ -22,15 +22,16 @@
     pre { direction: ltr; text-align: left; background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px; overflow-x: auto; }
 
     /* مخطط تسلسل المراحل / Pipeline flow diagram */
-    .pipeline { display: flex; align-items: stretch; gap: .4rem; overflow-x: auto; padding: .4rem .1rem; }
-    .stage { flex: 1 0 88px; background: #f1f5f9; border: 2px solid #e2e8f0; border-radius: 10px; padding: .6rem .4rem;
+    .pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .8rem 1.6rem; padding: .4rem .1rem; }
+    .stage { position: relative; background: #f1f5f9; border: 2px solid #e2e8f0; border-radius: 10px; padding: .6rem .4rem;
              text-align: center; cursor: pointer; transition: all .35s; opacity: .45; }
     .stage.active { opacity: 1; background: #eff6ff; border-color: #3b82f6; transform: translateY(-3px); box-shadow: 0 4px 10px rgba(59,130,246,.2); }
     .stage .num { display: inline-block; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: #3b82f6; color: #fff; font-size: .8rem; }
     .stage .ar { display: block; font-weight: 600; margin-top: .3rem; font-size: .9rem; }
     .stage .en { display: block; font-size: .7rem; color: #64748b; }
     .stage .sum { display: block; font-size: .75rem; color: #1e40af; margin-top: .3rem; direction: ltr; min-height: 1em; }
-    .arrow { align-self: center; color: #94a3b8; font-size: 1.3rem; }
+    .stage:not(:nth-child(4n))::after { content: "←"; position: absolute; left: -1.35rem; top: 50%; transform: translateY(-50%);
+                                        color: #94a3b8; font-size: 1.2rem; }
 
     /* الرموز / Tokens */
     .chips { display: flex; flex-wrap: wrap; gap: .5rem; }
@@ -165,7 +166,6 @@ function buildPipeline(summaries) {
   const el = document.getElementById("pipeline");
   el.innerHTML = "";
   STAGES.forEach(([id, ar, en], i) => {
-    if (i) el.insertAdjacentHTML("beforeend", `<span class="arrow">←</span>`);
     const box = document.createElement("div");
     box.className = "stage";
     box.innerHTML = `<span class="num">${i + 1}</span><span class="ar">${ar}</span><span class="en">${en}</span><span class="sum"></span>`;
