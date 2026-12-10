@@ -67,8 +67,9 @@
 <div class="container">
   <h1>نظام تحويل النص العربي إلى معرفات الرموز</h1>
   <h2 class="title-en" dir="ltr">Arabic Text to Token IDs System</h2>
-  <p class="muted">مقسم BPE على نمط المحولات (Transformer) — حجم المفردات: {{ vocab_size }}</p>
-  <p class="muted" dir="ltr">Transformer-style BPE tokenizer — Vocabulary size: {{ vocab_size }}</p>
+  <p class="muted">مقسم BPE على نمط المحولات (Transformer) — حجم المفردات: <span class="vocab-size">…</span></p>
+  <p class="muted" dir="ltr">Transformer-style BPE tokenizer — Vocabulary size: <span class="vocab-size">…</span></p>
+  <p class="muted" id="mode"></p>
 
   <div class="card">
     <textarea id="text" placeholder="اكتب نصا عربيا هنا...">اللغة العربية جميلة، والذكاء الاصطناعي يتعلم من البيانات.</textarea>
@@ -143,6 +144,7 @@
   </div>
 </div>
 <div id="tooltip"></div>
+<script src="engine.js"></script>
 
 <script>
 const SPECIAL = new Set(["[PAD]", "[UNK]", "[BOS]", "[EOS]"]);
@@ -345,16 +347,36 @@ function render(data) {
   document.getElementById("shape").textContent = JSON.stringify(data.tensor_shape);
 }
 
+// مع خادم Flask تُحسب النتائج بـ PyTorch، وعلى GitHub Pages تُحسب في المتصفح بـ engine.js
+// With the Flask server results come from PyTorch; on GitHub Pages they are computed in the browser by engine.js
+let engine = null;
+const enginePromise = ArabicEngine.loadEngine(".").then(e => {
+  engine = e;
+  document.querySelectorAll(".vocab-size").forEach(el => el.textContent = e.tokenizer.size);
+  return e;
+});
+
+async function tokenize(text) {
+  try {
+    const res = await fetch("api/tokenize", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text }),
+    });
+    if (res.ok && res.headers.get("content-type")?.includes("json")) {
+      return { data: await res.json(), mode: "PyTorch (Flask server)" };
+    }
+  } catch (_) { /* لا يوجد خادم / no server */ }
+  return { data: (engine || await enginePromise).run(text), mode: "JavaScript (in-browser)" };
+}
+
 document.getElementById("go").onclick = async () => {
   const errorEl = document.getElementById("error");
   errorEl.textContent = "";
-  const res = await fetch("/api/tokenize", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: document.getElementById("text").value }),
-  });
-  const data = await res.json();
-  if (!res.ok) { errorEl.textContent = data.error; return; }
+  const text = document.getElementById("text").value.trim();
+  if (!text) { errorEl.textContent = "النص فارغ / Text is empty"; return; }
+  const { data, mode } = await tokenize(text);
+  document.getElementById("mode").textContent = `محرك الحساب / Engine: ${mode}`;
   document.getElementById("result").hidden = false;
   render(data);
 };

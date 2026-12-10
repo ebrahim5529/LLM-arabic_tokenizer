@@ -7,6 +7,8 @@
 
 An educational Python + PyTorch project that shows the first step of every Large Language Model (LLM): how Arabic text becomes numbers the model understands, and how those numbers flow through a Transformer.
 
+**🔗 التجربة المباشرة / Live demo:** <https://ebrahim5529.github.io/LLM-arabic_tokenizer/>
+
 ![الواجهة / Web interface](docs/images/home.png)
 
 ---
@@ -34,6 +36,7 @@ An educational Python + PyTorch project that shows the first step of every Large
 | نموذج Transformer Encoder بـ PyTorch مع ترميز موضعي جيبي | PyTorch Transformer encoder with sinusoidal positional encoding |
 | دفتر Jupyter يشرح كل خطوة بالعربية والإنجليزية | Bilingual Jupyter notebook walking through every step |
 | واجهة ويب (Flask) تعرض كل مرحلة برسوم بيانية | Flask web UI that visualizes every stage with charts |
+| نسخة تعمل في المتصفح على GitHub Pages بنفس أوزان النموذج | Browser version on GitHub Pages using the same model weights |
 
 ---
 
@@ -78,8 +81,14 @@ The `▁` marker means the start of a new word. Words missing from the vocabular
 ├── data/corpus.txt            # نصوص التدريب / Training corpus
 ├── arabic_tokens.ipynb        # دفتر Jupyter التعليمي / Tutorial notebook
 ├── train_tokenizer.py         # تدريب المقسم من سطر الأوامر / CLI training script
+├── export_web.py              # تصدير المقسم والأوزان إلى docs/ / Export tokenizer + weights to docs/
 ├── app.py                     # خادم الواجهة (Flask) / Web server
-├── templates/index.html       # صفحة الواجهة والرسوم / Web page and charts
+├── docs/                      # موقع GitHub Pages / GitHub Pages site
+│   ├── index.html             # صفحة الواجهة والرسوم / Web page and charts
+│   ├── engine.js              # نسخة JavaScript من المقسم والمحول / JS port of tokenizer + Transformer
+│   ├── tokenizer.json         # نسخة من المقسم / Tokenizer copy
+│   ├── model.json, model.bin  # أوزان النموذج المصدّرة / Exported model weights
+│   └── images/                # صور README / README screenshots
 ├── tokenizer.json             # المقسم المدرَّب / Trained tokenizer
 └── requirements.txt
 ```
@@ -132,6 +141,10 @@ python app.py
 
 ثم افتح / Then open: <http://127.0.0.1:5000>
 
+مع الخادم تُحسب النتائج بـ PyTorch. وعند فتح الصفحة بدون خادم (مثل GitHub Pages) تُحسب في المتصفح بـ `docs/engine.js`، ويظهر المحرك المستخدم أعلى الصفحة.
+
+With the server, results come from PyTorch. Without a server (e.g. GitHub Pages), they are computed in the browser by `docs/engine.js`; the page shows which engine was used.
+
 ### 3. تدريب المقسم على نصوصك / Train on your own corpus
 
 ```bash
@@ -144,6 +157,12 @@ python train_tokenizer.py --corpus data/corpus.txt --vocab-size 2000 --output to
 | `--vocab-size` | حجم المفردات المطلوب / Target vocabulary size | `2000` |
 | `--min-frequency` | أقل تكرار لدمج زوج / Minimum pair frequency to merge | `2` |
 | `--output` | ملف الحفظ / Output file | `tokenizer.json` |
+
+بعد إعادة تدريب المقسم، صدّره إلى نسخة الويب / After retraining, export it for the web version:
+
+```bash
+python export_web.py
+```
 
 ### 4. الاستخدام من Python / Python API
 
@@ -236,6 +255,16 @@ Every stage is visualized. Click a stage in the pipeline to jump to it, and hove
 | الترميز الموضعي / Positional encoding | الانتباه الذاتي / Self-attention |
 |---|---|
 | ![positional encoding](docs/images/positional-encoding.png) | ![attention](docs/images/attention.png) |
+
+### النشر على GitHub Pages / Deploying to GitHub Pages
+
+1. `python export_web.py` لتحديث ملفات `docs/` / to refresh `docs/`.
+2. ارفع التغييرات / Push: `git push`.
+3. من **Settings → Pages** اختر **Deploy from a branch**، والفرع `main`، والمجلد `/docs`.
+   In **Settings → Pages** choose **Deploy from a branch**, branch `main`, folder `/docs`.
+
+نسخة JavaScript مطابقة لـ PyTorch: نفس المعرفات، وفرق القيم أقل من 0.0001.
+The JavaScript port matches PyTorch: identical token IDs, numeric differences below 0.0001.
 
 ---
 

@@ -1,0 +1,171 @@
+{
+ "config": {
+  "vocab_size": 256,
+  "d_model": 128,
+  "nhead": 4,
+  "num_layers": 2,
+  "dim_feedforward": 256,
+  "layer_norm_eps": 1e-05
+ },
+ "tensors": {
+  "token_embedding.weight": {
+   "offset": 0,
+   "shape": [
+    256,
+    128
+   ]
+  },
+  "encoder.layers.0.self_attn.in_proj_weight": {
+   "offset": 32768,
+   "shape": [
+    384,
+    128
+   ]
+  },
+  "encoder.layers.0.self_attn.in_proj_bias": {
+   "offset": 81920,
+   "shape": [
+    384
+   ]
+  },
+  "encoder.layers.0.self_attn.out_proj.weight": {
+   "offset": 82304,
+   "shape": [
+    128,
+    128
+   ]
+  },
+  "encoder.layers.0.self_attn.out_proj.bias": {
+   "offset": 98688,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.0.linear1.weight": {
+   "offset": 98816,
+   "shape": [
+    256,
+    128
+   ]
+  },
+  "encoder.layers.0.linear1.bias": {
+   "offset": 131584,
+   "shape": [
+    256
+   ]
+  },
+  "encoder.layers.0.linear2.weight": {
+   "offset": 131840,
+   "shape": [
+    128,
+    256
+   ]
+  },
+  "encoder.layers.0.linear2.bias": {
+   "offset": 164608,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.0.norm1.weight": {
+   "offset": 164736,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.0.norm1.bias": {
+   "offset": 164864,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.0.norm2.weight": {
+   "offset": 164992,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.0.norm2.bias": {
+   "offset": 165120,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.1.self_attn.in_proj_weight": {
+   "offset": 165248,
+   "shape": [
+    384,
+    128
+   ]
+  },
+  "encoder.layers.1.self_attn.in_proj_bias": {
+   "offset": 214400,
+   "shape": [
+    384
+   ]
+  },
+  "encoder.layers.1.self_attn.out_proj.weight": {
+   "offset": 214784,
+   "shape": [
+    128,
+    128
+   ]
+  },
+  "encoder.layers.1.self_attn.out_proj.bias": {
+   "offset": 231168,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.1.linear1.weight": {
+   "offset": 231296,
+   "shape": [
+    256,
+    128
+   ]
+  },
+  "encoder.layers.1.linear1.bias": {
+   "offset": 264064,
+   "shape": [
+    256
+   ]
+  },
+  "encoder.layers.1.linear2.weight": {
+   "offset": 264320,
+   "shape": [
+    128,
+    256
+   ]
+  },
+  "encoder.layers.1.linear2.bias": {
+   "offset": 297088,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.1.norm1.weight": {
+   "offset": 297216,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.1.norm1.bias": {
+   "offset": 297344,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.1.norm2.weight": {
+   "offset": 297472,
+   "shape": [
+    128
+   ]
+  },
+  "encoder.layers.1.norm2.bias": {
+   "offset": 297600,
+   "shape": [
+    128
+   ]
+  }
+ }
+}

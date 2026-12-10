@@ -1,9 +1,10 @@
 from pathlib import Path
 
 import torch
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, request
 
-from arabic_tokenizer import ArabicBPETokenizer, ArabicTransformerEncoder, batch_encode, normalize_arabic
+from arabic_tokenizer import ArabicBPETokenizer, batch_encode, normalize_arabic
+from export_web import build_model
 
 TOKENIZER_PATH = Path("tokenizer.json")
 CORPUS_PATH = Path("data/corpus.txt")
@@ -16,15 +17,14 @@ else:
     tokenizer = ArabicBPETokenizer().train(CORPUS_PATH.read_text(encoding="utf-8").splitlines())
     tokenizer.save(TOKENIZER_PATH)
 
-torch.manual_seed(0)
-model = ArabicTransformerEncoder(vocab_size=len(tokenizer), pad_id=tokenizer.pad_id).eval()
+model = build_model(tokenizer)
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder="docs", static_url_path="")
 
 
 @app.get("/")
 def index():
-    return render_template("index.html", vocab_size=len(tokenizer))
+    return app.send_static_file("index.html")
 
 
 @app.post("/api/tokenize")
